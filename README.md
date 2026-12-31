@@ -1,12 +1,15 @@
 ## terraform-google-fencer-scanner
 
-Terraform module that provisions the least-privilege, read-only GCP access [Fencer](https://www.fencer.dev)'s
-configuration scanning requires. It enables the required APIs, creates a custom project role with the
-read-only permissions Fencer needs, creates a `fencer-scanner` service account bound to that role, and
-(by default) generates a JSON key to upload into Fencer.
+This Terraform module gives [Fencer](https://www.fencer.dev) the GCP access that configuration scanning
+requires. The access is read-only and least-privilege. The module does these steps:
 
-This is the Infrastructure-as-Code equivalent of the manual console steps shown in the Fencer GCP
-connection wizard — apply it instead of clicking through them.
+- It enables the required APIs.
+- It creates a custom project role with the read-only permissions that Fencer needs.
+- It creates a `fencer-scanner` service account and binds it to that role.
+- By default, it makes a JSON key that you upload into Fencer.
+
+The Fencer GCP connection wizard shows the same steps as manual console steps. Apply this module instead
+of the console steps.
 
 ### Usage
 
@@ -30,8 +33,8 @@ After `terraform apply`, upload the decoded JSON key into the GCP connection for
 
 ### Use from Pulumi
 
-Pulumi consumes this module directly — no rewrite. Add it to your project, then instantiate the generated
-`Module` component (works in TypeScript, Python, Go, or YAML):
+Pulumi uses this module directly. You do not rewrite it. Add the module to your project. Then create the
+generated `Module` component. This works in TypeScript, Python, Go, or YAML.
 
 ```bash
 pulumi package add terraform-module Fencer-Security/fencer-scanner/google 1.0.0 fencerscanner
@@ -47,7 +50,7 @@ const scanner = new fencerscanner.Module("fencer-scanner", {
 export const serviceAccountKey = scanner.service_account_key;
 ```
 
-Inputs and outputs mirror the module's variables/outputs documented below.
+The inputs and outputs are the same as the module variables and outputs below.
 
 ### What gets created
 
@@ -58,22 +61,24 @@ Inputs and outputs mirror the module's variables/outputs documented below.
 - A `fencer-scanner` service account, bound to the custom role.
 - A service-account JSON key (unless `create_key = false`).
 
-`role_permissions.txt` is generated from Fencer's single source of truth; the console instructions, this
-module, and the CLI setup script all derive from it, so they never drift apart. Do not edit it by hand.
+Fencer generates `role_permissions.txt` from its single source of truth. The console instructions, this
+module, and the CLI setup script all come from that source, so they always match. Do not edit the file by
+hand.
 
-Container/registry scanning (Artifact Registry, GKE) needs no extra configuration — those permissions are
-already part of the base role.
+Container and registry scanning (Artifact Registry, GKE) needs no more configuration. The base role
+already has those permissions.
 
-> **Security note:** enabling `create_key` writes the service-account private key into Terraform state.
-> Use a secured, encrypted remote backend and treat the state as sensitive. To manage the key out of band,
-> set `create_key = false`.
+> **Security note:** When `create_key` is on, Terraform writes the service-account private key into
+> Terraform state. Use a secure, encrypted remote backend. Treat the state as sensitive. To manage the key
+> out of band, set `create_key = false`.
 
 ### Custom permissions
 
-By default the custom role uses Fencer's permission list (`role_permissions.txt`). To control exactly what
-Fencer can read — for example, to keep it out of your registries and GKE clusters — supply
-`override_permissions` to replace the list wholesale. It's all-or-nothing: either the default, or a list
-you own. Because this module grants **only** the custom role (no `roles/viewer`), the list is authoritative.
+By default, the custom role uses the Fencer permission list (`role_permissions.txt`). You can control
+exactly what Fencer can read. For example, you can keep Fencer out of your registries and GKE clusters.
+To do this, set `override_permissions`. It replaces the full list. You use the default list or your own
+list, not a mix. This module grants **only** the custom role (no `roles/viewer`), so your list is the
+full access.
 
 ```hcl
 module "fencer_scanner" {
@@ -87,8 +92,8 @@ module "fencer_scanner" {
 }
 ```
 
-> **Note:** when you override, you own keeping the list aligned with what Fencer needs — removing
-> permissions may cause scan gaps.
+> **Note:** When you override the list, you must keep it aligned with what Fencer needs. If you remove
+> permissions, scans can have gaps.
 
 ### Inputs
 
@@ -107,7 +112,7 @@ module "fencer_scanner" {
 | Name | Description |
 | --- | --- |
 | `service_account_email` | Email of the created service account. |
-| `service_account_key` | Base64-encoded JSON key (sensitive) — decode and upload into Fencer. |
+| `service_account_key` | Base64-encoded JSON key (sensitive). Decode it and upload it into Fencer. |
 | `project_id` | The project the service account was created in. |
 
 ### Requirements
