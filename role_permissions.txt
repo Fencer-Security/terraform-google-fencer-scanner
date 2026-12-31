@@ -142,3 +142,6 @@ storage.buckets.getIamPolicy
 storage.buckets.list
 tpu.nodes.list
 vpcaccess.connectors.list
+iam.workloadIdentityPoolProviders.list
+iam.workloadIdentityPools.list
+cloudasset.assets.searchAllResources
